@@ -27,6 +27,8 @@
 #             https://github.com/sczesla/PyAstronomy/blob/master/src/pyTiming/pyPeriod/gls.py
 
 from __future__ import print_function, division
+import os
+
 import numpy as np
 from numpy import sum, pi, cos, sin, arctan2, exp, log, sqrt,\
                   dot, arange
@@ -692,22 +694,33 @@ class Gls:
 
         fig.tight_layout()   # to get the left margin
         marleft = fig.subplotpars.left * fig.get_figwidth() * fig.dpi / fs
-        def tighter():
-           # keep margin tight when resizing
-           xdpi = fs / (fig.get_figwidth() * fig.dpi)
-           ydpi = fs / (fig.get_figheight() * fig.dpi)
-           fig.subplots_adjust(bottom=4.*ydpi, top=1-ydpi-4*gls*ydpi, right=1-1*xdpi, wspace=4*xdpi, hspace=4*ydpi, left=marleft*xdpi)
-           if gls and (residuals or data):
-              # gls plot needs additional space for x2axis
-              fig.subplots_adjust(top=1-8*ydpi)
-              if matplotlib.__version__ < '2.':
-                 ax2.set_position(plt.get_position().translated(0,4*ydpi))
-              plt.set_position(plt.get_position().translated(0,4*ydpi))
+        has_lower_panels = gls and (data or residuals)
+        top_margin = 8 if has_lower_panels else 1 + 4 * gls
 
-        #fig.canvas.mpl_connect("resize_event", lambda _: (fig.tight_layout()))
-        fig.canvas.mpl_connect("resize_event", lambda _: (tighter()))
+        def resize_layout(_event):
+           # Shrink the margins on small canvases so they never cross.
+           width, height = fig.bbox.size
+           xdpi = fs / max(width, 2 * (marleft + 1) * fs)
+           ydpi = fs / max(height, 2 * (4 + top_margin) * fs)
+           fig.subplots_adjust(left=marleft * xdpi, right=1 - xdpi,
+                               bottom=4 * ydpi, top=1 - top_margin * ydpi,
+                               wspace=4 * xdpi, hspace=4 * ydpi)
+           if has_lower_panels:
+              # Leave space for the frequency and period labels.
+              if not period and matplotlib.__version__ < '2.':
+                 ax2.set_position(plt.get_position().translated(0, 4 * ydpi))
+              plt.set_position(plt.get_position().translated(0, 4 * ydpi))
+
+        fig.canvas.mpl_connect("resize_event", resize_layout)
 
         if self.show_plot:
+          if os.environ.get("WSL_DISTRO_NAME") and matplotlib.get_backend().lower() == "tkagg":
+             from tkinter import ttk
+
+             # Allow resizing from inside the window when the WSLg border is hard to grab.
+             window = fig.canvas.manager.window
+             grip = ttk.Sizegrip(window)
+             grip.pack(side="bottom", anchor="e", before=window.pack_slaves()[0])
 
           fig.show()
           if block:
