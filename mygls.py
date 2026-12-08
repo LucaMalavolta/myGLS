@@ -382,18 +382,18 @@ class Gls:
             power = (self.N-3)/2. * p / (1.-self.p.max())
         elif norm == "chisq":
             power = self._YY *self.wsum * (1.-p)
-            self.label["ylabel"] = "$\chi^2$"
+            self.label["ylabel"] = r"$\chi^2$"
         elif norm == "wrms":
             power = sqrt(self._YY*(1.-p))
             self.label["ylabel"] = "wrms"
         elif norm == "lnL":
             chi2 = self._YY *self.wsum * (1.-p)
             power = -0.5*chi2 - 0.5*np.sum(np.log(2*np.pi * self.e_y**2))
-            self.label["ylabel"] = "$\ln L$"
+            self.label["ylabel"] = r"$\ln L$"
         elif norm == "dlnL":
             # dlnL = lnL - lnL0 = -0.5 chi^2 + 0.5 chi0^2 = 0.5 (chi0^2 - chi^2) = 0.5 chi0^2 p
             power = 0.5 * self._YY * self.wsum * p
-            self.label["ylabel"] = "$\Delta\ln L$"
+            self.label["ylabel"] = r"$\Delta\ln L$"
 
         self.power = power
 
@@ -577,7 +577,8 @@ class Gls:
            if not period:
               ax2 = plt.twiny()
               #LM: addition for better plot interactivity
-              plt.get_shared_x_axes().join(plt,ax2)
+              plt.callbacks.connect("xlim_changed", lambda ax: ax2.set_xlim(ax.get_xlim(), emit=False))
+              ax2.callbacks.connect("xlim_changed", lambda ax: plt.set_xlim(ax.get_xlim(), emit=False))
               ax2.xaxis.set_major_formatter(FuncFormatter(lambda k,pos: f"{finv(k):.2f}"))
 
               ax2.tick_params(direction='in', which='both')

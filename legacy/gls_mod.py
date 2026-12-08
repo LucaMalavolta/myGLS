@@ -489,7 +489,9 @@ class Gls:
 
         altax = ax1.twiny()
         # altax.set_xscale("log") # added
-        ax1.get_shared_x_axes().join(ax1,altax)
+        altax.set_xlim(ax1.get_xlim())
+        ax1.callbacks.connect("xlim_changed", lambda ax: altax.set_xlim(ax.get_xlim(), emit=False))
+        altax.callbacks.connect("xlim_changed", lambda ax: ax1.set_xlim(ax.get_xlim(), emit=False))
         altax.xaxis.set_major_formatter(FuncFormatter(lambda k,pos: f"{finv(k):.2f}"))
 
 
@@ -567,7 +569,7 @@ class Gls:
 
 
 
-        if hasattr(plt.get_current_fig_manager(), 'toolbar'):
+        if plt.get_current_fig_manager().toolbar is not None:
             # check seems not needed when "TkAgg" is set
             plt.get_current_fig_manager().toolbar.pan()
         #t = fig.canvas.toolbar
